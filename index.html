@@ -12,7 +12,6 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
 </head>
 <body>
 
@@ -272,9 +271,9 @@
                     </div>
 
                     <div class="form-group" id="fileInputGroup" style="display:none;">
-                        <label for="appFile">上傳圖片 (支援 JPG/PNG，自動壓縮並儲存至 Firebase Storage)</label>
+                        <label for="appFile">上傳圖片 (支援 JPG/PNG，自動壓縮並儲存至 Cloudinary 雲端圖床)</label>
                         <input type="file" id="appFile" class="form-control" accept="image/*">
-                        <div class="form-hint">若 Storage 尚未設定完成，系統會自動降級為壓縮相容模式，不影響發布。</div>
+                        <div class="form-hint">系統會自動壓縮並上傳至雲端圖床，舊有圖片皆完全相容顯示。</div>
                         <div id="imagePreviewBox" style="margin-top:10px; max-width:220px; display:none;">
                             <img id="imagePreview" src="" alt="圖片預覽" style="width:100%; border-radius:8px; border:1px solid #ddd;">
                         </div>

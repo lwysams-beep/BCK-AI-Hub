@@ -203,7 +203,7 @@ async function submitUpload() {
             }
 
             let finalLink = '';
-            let storagePath = '';
+            let cloudinaryPublicId = '';
 
             if (rType === 'image') {
                 if (pendingImage) {
@@ -213,9 +213,9 @@ async function submitUpload() {
                         state.currentUser.uid
                     );
                     finalLink = uploadRes.url;
-                    storagePath = uploadRes.storagePath;
-                    if (uploadRes.usedFallback) {
-                        showToast('圖片已以相容模式儲存（Storage 未回應）', 'warning', 4000);
+                    cloudinaryPublicId = uploadRes.publicId || '';
+                    if (uploadRes.usedFallback && uploadRes.fallbackReason) {
+                        showToast(uploadRes.fallbackReason, 'warning', 4000);
                     }
                 } else if (isEdit && existingImageLink) {
                     finalLink = existingImageLink;
@@ -247,8 +247,8 @@ async function submitUpload() {
                 tags: selectedTags
             });
 
-            if (storagePath) {
-                data.storagePath = storagePath;
+            if (cloudinaryPublicId) {
+                data.cloudinaryPublicId = cloudinaryPublicId;
             }
             if (!isEdit) {
                 data.ratings = {};

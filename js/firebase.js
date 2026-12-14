@@ -1,4 +1,4 @@
-import { firebaseConfig } from './config.js';
+import { cloudinaryConfig, firebaseConfig } from './config.js';
 
 if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
@@ -6,35 +6,72 @@ if (!firebase.apps.length) {
 
 export const db = firebase.firestore();
 export const auth = firebase.auth();
-export const storage = typeof firebase.storage === 'function' ? firebase.storage() : null;
 export const FieldValue = firebase.firestore.FieldValue;
 
 /**
- * 上傳壓縮後的圖片至 Firebase Storage。
- * 若 Storage 尚未啟用或規則阻擋，會自動降級回傳壓縮後的 Base64（需小於 950KB），確保不影響老師使用。
+ * 上傳壓縮後的圖片至 Cloudinary（免綁卡免費圖床，Unsigned Upload）。
+ * 若尚未在 config.js 填入 cloudName / uploadPreset，或網路上傳失敗，
+ * 會自動降級使用壓縮後的 Base64（需小於 950KB），確保老師隨時能正常發布。
  */
 export async function uploadResourceImage(blob, fallbackDataUrl, uid) {
-    if (storage && blob) {
+    const cloudName = (cloudinaryConfig.cloudName || '').trim();
+    const uploadPreset = (cloudinaryConfig.uploadPreset || '').trim();
+
+    if (cloudName && uploadPreset && blob) {
         try {
-            const safeUid = uid || 'anonymous';
-            const path = `resources/${safeUid}/${Date.now()}.jpg`;
-            const ref = storage.ref().child(path);
-            const snapshot = await ref.put(blob, {
-                contentType: 'image/jpeg',
-                cacheControl: 'public,max-age=31536000'
+            const formData = new FormData();
+            formData.append('file', blob, `resource_${uid || 'teacher'}_${Date.now()}.jpg`);
+            formData.append('upload_preset', uploadPreset);
+            if (cloudinaryConfig.folder) {
+                formData.append('folder', cloudinaryConfig.folder);
+            }
+
+            const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: formData
             });
-            const downloadUrl = await snapshot.ref.getDownloadURL();
-            return { url: downloadUrl, storagePath: path, usedFallback: false };
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`Cloudinary HTTP ${response.status}: ${errText}`);
+            }
+
+            const result = await response.json();
+            if (!result.secure_url) {
+                throw new Error('Cloudinary 未回傳圖片網址');
+            }
+
+            return {
+                url: result.secure_url,
+                publicId: result.public_id || '',
+                usedFallback: false,
+                fallbackReason: ''
+            };
         } catch (err) {
-            console.warn('Firebase Storage 上傳失敗，將嘗試降級使用 Base64 備援:', err);
+            console.warn('Cloudinary 上傳失敗，將嘗試降級使用 Base64 備援:', err);
+            if (fallbackDataUrl && fallbackDataUrl.length <= 950000) {
+                return {
+                    url: fallbackDataUrl,
+                    publicId: '',
+                    usedFallback: true,
+                    fallbackReason: 'Cloudinary 上傳失敗，已改用相容模式儲存'
+                };
+            }
+            throw new Error('圖片上傳至 Cloudinary 失敗，且備援檔案超過 1MB 上限。請檢查網路或 Cloudinary 設定。');
         }
     }
 
     if (fallbackDataUrl && fallbackDataUrl.length <= 950000) {
-        return { url: fallbackDataUrl, storagePath: '', usedFallback: true };
+        return {
+            url: fallbackDataUrl,
+            publicId: '',
+            usedFallback: true,
+            fallbackReason: '尚未設定 Cloudinary，已暫以相容模式儲存'
+        };
     }
 
-    throw new Error('圖片上傳至 Firebase Storage 失敗，且 Base64 備援超過 1MB 上限。請檢查 Storage 權限規則或選用較小圖片。');
+    throw new Error('圖片壓縮後仍超過 1MB，請先設定 Cloudinary 或改用較小圖片。');
 }
 
 /**

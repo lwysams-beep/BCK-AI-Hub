@@ -1,4 +1,10 @@
-export const APP_VERSION = 'V4.0 Modular';
+export const APP_VERSION = 'V4.1 Cloudinary';
+
+export const cloudinaryConfig = {
+    cloudName: "hjhjdlhk",
+    uploadPreset: "bck_ai_hub_unsigned",
+    folder: "bck-ai-hub"
+};
 
 export const firebaseConfig = {
     apiKey: "AIzaSyBPRN5_vnvMOPAR0fTVaZoqM57ffIGZOQU",
